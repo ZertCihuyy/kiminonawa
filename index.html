@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtPlayer HLS & Subtitle Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #141414;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: sans-serif;
+        }
+        .player-container {
+            width: 85%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .artplayer {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+</head>
+<body>
+
+    <div class="player-container">
+        <div id="artplayer" class="artplayer"></div>
+    </div>
+
+    <script>
+        // Inisialisasi ArtPlayer
+        const art = new ArtPlayer({
+            container: '#artplayer',
+            url: 'video/master.m3u8', // Jalur file manifest induk HLS kamu
+            type: 'm3u8',
+            fullscreen: true,
+            fullscreenWeb: true,
+            volume: 0.5,
+            muted: false,
+            autoplay: false,
+            autoSize: true,
+            autoMini: true,
+            setting: true,
+            loop: false,
+            flip: true,
+            playbackRate: true,
+            aspectRatio: true,
+            theme: '#ff0055', // Warna aksen ala otaku/anime player
+
+            // Konfigurasi Subtitle Default (Bahasa Indonesia)
+            subtitle: {
+                url: 'subtitles/Indonesia.vtt',
+                type: 'vtt',
+                style: {
+                    color: '#ffffff',
+                    fontSize: '24px',
+                },
+            },
+
+            // Custom Kontrol Menu untuk ganti bahasa Subtitle di dalam Player
+            controls: [
+                {
+                    position: 'right',
+                    html: 'Subtitle',
+                    index: 1,
+                    style: {
+                        marginRight: '10px',
+                    },
+                    selector: [
+                        {
+                            html: 'Indonesia',
+                            url: 'subtitles/Indonesia.vtt',
+                            default: true,
+                        },
+                        {
+                            html: 'English',
+                            url: 'subtitles/English.vtt',
+                        },
+                        {
+                            html: 'Japanese',
+                            url: 'subtitles/Japanese.vtt',
+                        },
+                        {
+                            html: 'Turn Off',
+                            url: '',
+                        }
+                    ],
+                    onSelect: function (item) {
+                        if (item.url) {
+                            art.subtitle.show = true;
+                            art.subtitle.switch(item.url, {
+                                name: item.html,
+                            });
+                        } else {
+                            art.subtitle.show = false;
+                        }
+                        return item.html;
+                    },
+                },
+            ],
+
+            // Custom Provider untuk menghandle pemutaran format M3U8 (HLS)
+            customType: {
+                m3u8: function (video, url) {
+                    if (Hls.isSupported()) {
+                        const hls = new Hls();
+                        hls.loadSource(url);
+                        hls.attachMedia(video);
+                        
+                        // Menghubungkan kontrol kualitas ArtPlayer dengan manifest HLS
+                        hls.on(Hls.Events.MANIFEST_PARSED, function () {
+                            art.loading.show = false;
+                        });
+                        
+                        // Menjaga instance HLS agar bisa di-destroy jika player di-reset
+                        art.on('destroy', () => hls.destroy());
+                    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                        // Jalur fallback khusus browser Safari (Mac/iOS native)
+                        video.src = url;
+                    } else {
+                        art.notice.show = 'Unsupported media type: m3u8';
+                    }
+                },
+            },
+        });
+    </script>
+</body>
+</html>
